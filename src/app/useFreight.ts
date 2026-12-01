@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Contract, FlightPlan, Voyage } from '../shared/document';
 import { shipMass } from '../features/cargo';
-import { choosePlan, simulateVoyage } from '../features/maneuvers';
+import { chooseApproachPlan, choosePlan, simulateVoyage } from '../features/maneuvers';
+import { port } from '../features/orbits';
 import { endTime, playbackTime, startTime } from '../features/replay';
 import { bookOrder, changeCargo, dockAndSettle, initialSession, refuel } from './operations';
 
@@ -71,7 +72,13 @@ export function useFreight() {
     cargo: (id: string) => edit(current => changeCargo(current, id)),
     plan: (plan: FlightPlan) => edit(current => ({ ...current, plan })),
     suggest: () => edit(current => current.order
-      ? { ...current, plan: choosePlan(current.order, current.time, shipMass(current.cargoIds)) } : current),
+      ? {
+        ...current,
+        plan: port(current.order.target).dock
+          ? chooseApproachPlan(current.order, current.time)
+          : choosePlan(current.order, current.time, shipMass(current.cargoIds)),
+      }
+      : current),
     fuel: () => edit(refuel),
     reset: () => edit(() => initialSession),
     launch: () => {

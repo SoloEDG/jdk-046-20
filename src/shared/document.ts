@@ -1,6 +1,6 @@
 import type { Vec } from './geometry';
 
-export type PortId = 'dawn' | 'jade' | 'ember';
+export type PortId = 'dawn' | 'jade' | 'ember' | 'comet';
 
 export interface Contract {
   id: string;
@@ -21,6 +21,10 @@ export interface FlightPlan {
   coast: number;
   correction: Vec;
   guidedBrake: boolean;
+  /** 制动时机：在抵达前多少 tick 执行交会制动 */
+  brakeLead: number;
+  /** 制动方向补量：在制动时刻的站体系（或顺行系）下取值，X 负值指向锁点 */
+  brakeTrim: Vec;
 }
 
 export interface Burn {
@@ -39,11 +43,11 @@ export interface FlightFrame {
 
 export interface FlightEvent {
   time: number;
-  kind: 'launch' | 'burn' | 'dock' | 'miss';
+  kind: 'launch' | 'burn' | 'dock' | 'miss' | 'approach';
   label: string;
 }
 
-export type FlightResult = 'delivered' | 'late' | 'missed' | 'outOfFuel' | 'incomplete';
+export type FlightResult = 'delivered' | 'late' | 'missed' | 'outOfFuel' | 'incomplete' | 'rejected';
 
 export interface Voyage {
   id: number;

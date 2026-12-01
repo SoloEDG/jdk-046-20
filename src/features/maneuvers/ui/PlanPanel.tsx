@@ -34,9 +34,16 @@ export function PlanPanel({ order, plan, forecast, locked, onPlan, onSuggest, on
             onChange={x => onPlan({ ...plan, correction: { ...plan.correction, x } })} />
           <RangeField label="Y 轴修正" value={plan.correction.y} min={-1} max={1} step={.1}
             onChange={y => onPlan({ ...plan, correction: { ...plan.correction, y } })} />
+          <RangeField label="制动时机" value={plan.brakeLead} min={0} max={24} step={.5}
+            onChange={brakeLead => onPlan({ ...plan, brakeLead })} />
+          <RangeField label="制动方向 X" value={plan.brakeTrim.x} min={-4} max={4} step={.1}
+            onChange={x => onPlan({ ...plan, brakeTrim: { ...plan.brakeTrim, x } })} />
+          <RangeField label="制动方向 Y" value={plan.brakeTrim.y} min={-3} max={3} step={.1}
+            onChange={y => onPlan({ ...plan, brakeTrim: { ...plan.brakeTrim, y } })} />
         </div>
         <label className="check"><input type="checkbox" checked={plan.guidedBrake}
           onChange={event => onPlan({ ...plan, guidedBrake: event.currentTarget.checked })} /> 交会制动</label>
+        <p className="plan-hint">制动时机为抵达前提前量；制动方向在制动时刻的站体系取值，X 负值指向锁点、Y 为横向。彗尾站需经捕获廊入口顺向滑入。</p>
       </fieldset>
       <div className="launch">
         <div aria-live="polite" className="launch-metric">

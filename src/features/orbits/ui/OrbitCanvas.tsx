@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { FlightFrame, PortId } from '../../../shared/document';
 import { FIELD_HEIGHT, FIELD_WIDTH, stars } from '../lib/field';
 import { portState } from '../lib/ephemeris';
+import { dockAngle } from '../lib/dock';
 import { PORTS } from '../model/ports';
 
 interface Props {
@@ -31,7 +32,16 @@ export function OrbitCanvas({ time, target, ship, trail, forecast }: Props) {
     ctx.setLineDash([3, 6]);
     for (const item of PORTS) {
       ctx.beginPath();
-      ctx.arc(0, 0, item.radius, 0, 2 * Math.PI);
+      if (item.eccentricity) {
+        // 非圆轨：按星历采样轨道线
+        for (let step = 0; step <= 96; step++) {
+          const point = portState(item.id, item.period * step / 96).position;
+          if (step === 0) ctx.moveTo(point.x, point.y);
+          else ctx.lineTo(point.x, point.y);
+        }
+      } else {
+        ctx.arc(0, 0, item.radius, 0, 2 * Math.PI);
+      }
       ctx.stroke();
     }
     ctx.setLineDash([]);
@@ -64,7 +74,31 @@ export function OrbitCanvas({ time, target, ship, trail, forecast }: Props) {
       ctx.beginPath();
       ctx.arc(x, y, 4.5, 0, 2 * Math.PI);
       ctx.fill();
-      if (target === item.id) {
+      if (item.dock) {
+        // 捕获廊：随站旋转的狭长入口
+        const spec = item.dock;
+        const angle = dockAngle(item.id, time);
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        const px = (axial: number, lateral: number) => ({
+          x: x + axial * cos - lateral * sin,
+          y: y + axial * sin + lateral * cos,
+        });
+        const half = spec.width / 2;
+        const entrance = spec.lockOffset + spec.length;
+        const corners = [px(spec.lockOffset, half), px(entrance, half), px(entrance, -half), px(spec.lockOffset, -half)];
+        ctx.beginPath();
+        corners.forEach((point, index) => index === 0 ? ctx.moveTo(point.x, point.y) : ctx.lineTo(point.x, point.y));
+        ctx.closePath();
+        ctx.stroke();
+        // 入口端面高亮
+        ctx.beginPath();
+        ctx.moveTo(px(entrance, half).x, px(entrance, half).y);
+        ctx.lineTo(px(entrance, -half).x, px(entrance, -half).y);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.lineWidth = 1;
+      } else if (target === item.id) {
         ctx.beginPath();
         ctx.arc(x, y, item.captureRadius + 6, 0, 2 * Math.PI);
         ctx.stroke();
